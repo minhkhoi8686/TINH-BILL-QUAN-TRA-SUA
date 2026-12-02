@@ -18,12 +18,10 @@ SIZES = {
     "Size M (+0đ)": 0,
     "Size L (+5.000đ)": 5000,
 }
-
 TOPPINGS = {
-    "Trân châu đen (+5.000đ)": 5000,
-    "Trân châu trắng (+6.000đ)": 6000,
-    "Pudding trứng (+7.000đ)": 7000,
-    "Kem Cheese (+10.000đ)": 10000,
+    "Trân châu đen": {
+        "price": 5000,
+        "img": "https://olongchau.com.vn/product/tran-chau-den/",
 }
 
 if "cart" not in st.session_state:
