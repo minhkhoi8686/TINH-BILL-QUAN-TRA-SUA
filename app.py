@@ -16,7 +16,6 @@ TEN_QUAN = "TRÀ SỮA NGON ƠI LÀ NGON"
 # Nếu bạn muốn thay đổi logo, hãy upload file mới vào thư mục dự án và sửa đường dẫn tại đây.
 LOGO_PATH = "2.img" # Hoặc "logo.png"
 
-)
 
 MENU = {
     "Trà Sữa Truyền Thống": 25000,
