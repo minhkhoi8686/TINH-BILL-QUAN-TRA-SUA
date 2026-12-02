@@ -24,7 +24,7 @@ SIZES = {
 TOPPINGS = {
     "Trân châu đen": {
         "price": 5000,
-        "img": "toppings/tran_chau_den.jpg",
+        "img": "https://olongchau.com.vn/product/tran-chau-den/",
     },
     "Trân châu trắng": {
         "price": 6000,
