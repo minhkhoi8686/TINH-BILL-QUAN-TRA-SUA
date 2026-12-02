@@ -1,77 +1,19 @@
+import base64
+import mimetypes
 import os
-import streamlit as st
 from datetime import datetime
-st.set_page_config(page_title="POS Trà Sữa", page_icon="🧋", layout="wide")
+import streamlit as st
+
+st.set_page_config(
+    page_title="POS Trà Sữa",
+    page_icon="🧋",
+    layout="wide",
+    initial_sidebar_state="collapsed",
+)
 
 TEN_QUAN = "TRÀ SỮA CỦA BẠN"
 SLOGAN = "Đậm vị trà — Chuẩn vị trân châu"
-BANNER_IMG = "3.png"  # Hoặc link ảnh https://...
-
-# CSS làm banner ảnh ngang trên đầu trang và phủ chữ lên trên
-st.markdown(
-    """
-    <style>
-    .hero-box {
-        position: relative;
-        border-radius: 14px;
-        overflow: hidden;
-        margin-bottom: 16px;
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
-    }
-    .hero-box img {
-        width: 100%;
-        height: 190px;
-        object-fit: cover;
-        display: block;
-        filter: brightness(0.62);
-    }
-    .hero-text {
-        position: absolute;
-        inset: 0;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        padding: 0 28px;
-        color: #ffffff;
-    }
-    .hero-title {
-        font-size: 32px;
-        font-weight: 800;
-        margin: 0;
-        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
-    }
-    .hero-sub {
-        font-size: 15px;
-        margin-top: 6px;
-        opacity: 0.95;
-    }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
-
-# Hiển thị ảnh quán + tên quán trên đầu
-if BANNER_IMG.startswith(("http://", "https://")):
-    st.markdown(
-        f"""
-        <div class="hero-box">
-            <img src="{3.png}" alt="3.png">
-            <div class="hero-text">
-                <p class="hero-title">🧋 {TEN_QUAN}</p>
-                <p class="hero-sub">{SLOGAN}</p>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-elif os.path.exists(3.png):
-    st.image(3.png, use_container_width=True)
-    st.title(f"🧋 {TEN_QUAN}")
-    st.caption(SLOGAN)
-else:
-    st.title(f"🧋 {TEN_QUAN}")
-    st.caption(f"{SLOGAN} 
-
+BANNER_IMG = "3.png"  # Đổi thành tên file ảnh trong repo (vd: "3.png") hoặc link "https://..."
 
 MENU = {
     "Trà Sữa Truyền Thống": 25000,
@@ -89,24 +31,11 @@ SIZES = {
     "Size L (+5.000đ)": 5000,
 }
 
-# Có thể dùng URL ảnh (https://...) hoặc đường dẫn file local (vd: "toppings/tran_chau_den.jpg")
 TOPPINGS = {
-    "Trân châu đen": {
-        "price": 5000,
-        "img": "1.png",
-    },
-    "Trân châu trắng": {
-        "price": 6000,
-        "img": "toppings/tran_chau_trang.jpg",
-    },
-    "Pudding trứng": {
-        "price": 7000,
-        "img": "toppings/pudding_trung.jpg",
-    },
-    "Kem Cheese": {
-        "price": 10000,
-        "img": "toppings/kem_cheese.jpg",
-    },
+    "Trân châu đen": {"price": 5000, "img": "toppings/tran_chau_den.jpg"},
+    "Trân châu trắng": {"price": 6000, "img": "toppings/tran_chau_trang.jpg"},
+    "Pudding trứng": {"price": 7000, "img": "toppings/pudding_trung.jpg"},
+    "Kem Cheese": {"price": 10000, "img": "toppings/kem_cheese.jpg"},
 }
 
 if "cart" not in st.session_state:
@@ -120,18 +49,98 @@ def format_vnd(amount: float) -> str:
     return f"{amount:,.0f} đ".replace(",", ".")
 
 
-def show_topping_image(img_path: str, caption: str):
+def get_banner_src(img_path: str) -> str | None:
     if not img_path:
-        return
+        return None
     if img_path.startswith(("http://", "https://")):
-        st.image(img_path, caption=caption, width=110)
-    elif os.path.exists(img_path):
-        st.image(img_path, caption=caption, width=110)
+        return img_path
+    if os.path.exists(img_path):
+        mime_type, _ = mimetypes.guess_type(img_path)
+        mime_type = mime_type or "image/png"
+        with open(img_path, "rb") as f:
+            encoded = base64.b64encode(f.read()).decode("utf-8")
+        return f"data:{mime_type};base64,{encoded}"
+    return None
+
+
+def render_banner():
+    st.markdown(
+        """
+        <style>
+        .hero-banner {
+            position: relative;
+            border-radius: 14px;
+            overflow: hidden;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+        }
+        .hero-banner img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            display: block;
+            filter: brightness(0.60);
+        }
+        .hero-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 0 28px;
+            color: #ffffff;
+        }
+        .hero-title {
+            font-size: 32px;
+            font-weight: 800;
+            margin: 0;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+        }
+        .hero-slogan {
+            font-size: 15px;
+            margin-top: 6px;
+            opacity: 0.96;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    src = get_banner_src(BANNER_IMG)
+    if src:
+        st.markdown(
+            f"""
+            <div class="hero-banner">
+                <img src="{src}" alt="Banner quán">
+                <div class="hero-overlay">
+                    <p class="hero-title">🧋 {TEN_QUAN}</p>
+                    <p class="hero-slogan">{SLOGAN}</p>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
     else:
-        st.caption(f"(Chưa có ảnh: {img_path})")
+        st.title(f"🧋 {TEN_QUAN}")
+        st.caption(f"{SLOGAN} — (Chưa thấy ảnh banner: `{BANNER_IMG}`)")
 
 
-st.title("🧋 POS TÍNH TIỀN QUÁN TRÀ SỮA")
+def show_topping_gallery():
+    if not TOPPINGS:
+        return
+    st.markdown("**Ảnh tham khảo topping:**")
+    t_cols = st.columns(len(TOPPINGS))
+    for idx, (t_name, t_info) in enumerate(TOPPINGS.items()):
+        with t_cols[idx]:
+            img_p = t_info.get("img", "")
+            if img_p.startswith(("http://", "https://")) or os.path.exists(img_p):
+                st.image(img_p, caption=f"{t_name} (+{format_vnd(t_info['price'])})", use_container_width=True)
+            else:
+                st.caption(f"(Thiếu ảnh: {t_name})")
+
+
+# --- 1. BANNER & THỐNG KÊ CA ---
+render_banner()
 
 total_shift_revenue = sum(o["total"] for o in st.session_state.orders)
 m1, m2, m3 = st.columns(3)
@@ -141,20 +150,12 @@ m3.metric("Doanh thu ca này", format_vnd(total_shift_revenue))
 
 st.divider()
 
-col_menu, col_cart = st.columns([1.25, 1], gap="large")
+# --- 2. CHỌN MÓN & BILL ---
+col_menu, col_cart = st.columns([1.35, 1], gap="large")
 
 with col_menu:
     st.subheader("1. Chọn món")
-
-    # Hiển thị gallery ảnh topping để nhân viên/khách dễ nhìn trước khi chọn
-    st.markdown("**Ảnh tham khảo topping:**")
-    t_cols = st.columns(len(TOPPINGS))
-    for idx, (t_name, t_info) in enumerate(TOPPINGS.items()):
-        with t_cols[idx]:
-            show_topping_image(
-                t_info["img"],
-                f"{t_name} (+{format_vnd(t_info['price'])})",
-            )
+    show_topping_gallery()
 
     with st.form("order_form", clear_on_submit=True):
         drink_name = st.selectbox(
@@ -180,7 +181,11 @@ with col_menu:
         qty = st.number_input("Số lượng", min_value=1, max_value=50, value=1, step=1)
 
         if st.form_submit_button("➕ Thêm vào bill", use_container_width=True, type="primary"):
-            unit_price = MENU[drink_name] + SIZES[size_label] + sum(TOPPINGS[t]["price"] for t in selected_toppings)
+            unit_price = (
+                MENU[drink_name]
+                + SIZES[size_label]
+                + sum(TOPPINGS[t]["price"] for t in selected_toppings)
+            )
             clean_size = size_label.split(" (")[0]
             item_key = f"{drink_name}|{clean_size}|{','.join(selected_toppings)}|{sugar_ice}"
 
@@ -261,9 +266,11 @@ with col_cart:
                         "summary": ", ".join(f"{i['name']} ({i['size']}) x{i['qty']}" for i in st.session_state.cart),
                     },
                 )
+                st.balloons()
                 st.session_state.cart = []
                 st.rerun()
 
+# --- 3. LỊCH SỬ ĐƠN ---
 if st.session_state.orders:
     st.divider()
     st.subheader("3. Lịch sử đơn trong ca")
