@@ -9,7 +9,7 @@
         body { background-color: #f4f6f8; display: flex; height: 100vh; overflow: hidden; }
         
         /* Cột trái: Danh sách món */
-        .menu-section { width: 65%; padding: 20px; overflow-y: auto; }
+        .menu-section { width: 0.65; padding: 20px; overflow-y: auto; }
         h2 { color: #333; margin-bottom: 15px; }
         .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 15px; }
         .drink-card {
