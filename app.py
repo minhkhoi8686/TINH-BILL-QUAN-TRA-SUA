@@ -1,20 +1,76 @@
 import os
 import streamlit as st
 from datetime import datetime
-st.set_page_config(
-    page_title="POS Trà Sữa - Quản lý bán hàng",
-    page_icon="2.img",
-    layout="wide",
-    initial_sidebar_state="expanded"
+st.set_page_config(page_title="POS Trà Sữa", page_icon="🧋", layout="wide")
+
+TEN_QUAN = "TRÀ SỮA CỦA BẠN"
+SLOGAN = "Đậm vị trà — Chuẩn vị trân châu"
+BANNER_IMG = "3.png"  # Hoặc link ảnh https://...
+
+# CSS làm banner ảnh ngang trên đầu trang và phủ chữ lên trên
+st.markdown(
+    """
+    <style>
+    .hero-box {
+        position: relative;
+        border-radius: 14px;
+        overflow: hidden;
+        margin-bottom: 16px;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+    }
+    .hero-box img {
+        width: 100%;
+        height: 190px;
+        object-fit: cover;
+        display: block;
+        filter: brightness(0.62);
+    }
+    .hero-text {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 0 28px;
+        color: #ffffff;
+    }
+    .hero-title {
+        font-size: 32px;
+        font-weight: 800;
+        margin: 0;
+        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    }
+    .hero-sub {
+        font-size: 15px;
+        margin-top: 6px;
+        opacity: 0.95;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
 )
 
-# --- DỮ LIỆU CÀI ĐẶT ---
-# Đặt tên quán của bạn ở đây để hiển thị trên đầu trang
-TEN_QUAN = "TRÀ SỮA NGON ƠI LÀ NGON"
-
-# Đường dẫn tới file logo SVG hoặc PNG.
-# Nếu bạn muốn thay đổi logo, hãy upload file mới vào thư mục dự án và sửa đường dẫn tại đây.
-LOGO_PATH = "2.img" # Hoặc "logo.png"
+# Hiển thị ảnh quán + tên quán trên đầu
+if BANNER_IMG.startswith(("http://", "https://")):
+    st.markdown(
+        f"""
+        <div class="hero-box">
+            <img src="{3.png}" alt="Ảnh quán">
+            <div class="hero-text">
+                <p class="hero-title">🧋 {TEN_QUAN}</p>
+                <p class="hero-sub">{SLOGAN}</p>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+elif os.path.exists(3.png):
+    st.image(BANNER_IMG, use_container_width=True)
+    st.title(f"🧋 {TEN_QUAN}")
+    st.caption(SLOGAN)
+else:
+    st.title(f"🧋 {TEN_QUAN}")
+    st.caption(f"{SLOGAN} 
 
 
 MENU = {
