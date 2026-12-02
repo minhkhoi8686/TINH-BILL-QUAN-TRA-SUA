@@ -55,7 +55,7 @@ if BANNER_IMG.startswith(("http://", "https://")):
     st.markdown(
         f"""
         <div class="hero-box">
-            <img src="{3.png}" alt="Ảnh quán">
+            <img src="{3.png}" alt="3.png">
             <div class="hero-text">
                 <p class="hero-title">🧋 {TEN_QUAN}</p>
                 <p class="hero-sub">{SLOGAN}</p>
@@ -65,7 +65,7 @@ if BANNER_IMG.startswith(("http://", "https://")):
         unsafe_allow_html=True,
     )
 elif os.path.exists(3.png):
-    st.image(BANNER_IMG, use_container_width=True)
+    st.image(3.png, use_container_width=True)
     st.title(f"🧋 {TEN_QUAN}")
     st.caption(SLOGAN)
 else:
