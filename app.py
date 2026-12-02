@@ -1,3 +1,4 @@
+import os
 import streamlit as st
 from datetime import datetime
 
@@ -18,10 +19,25 @@ SIZES = {
     "Size M (+0đ)": 0,
     "Size L (+5.000đ)": 5000,
 }
+
+# Có thể dùng URL ảnh (https://...) hoặc đường dẫn file local (vd: "toppings/tran_chau_den.jpg")
 TOPPINGS = {
     "Trân châu đen": {
         "price": 5000,
-        "img": "https://olongchau.com.vn/product/tran-chau-den/",
+        "img": "toppings/tran_chau_den.jpg",
+    },
+    "Trân châu trắng": {
+        "price": 6000,
+        "img": "toppings/tran_chau_trang.jpg",
+    },
+    "Pudding trứng": {
+        "price": 7000,
+        "img": "toppings/pudding_trung.jpg",
+    },
+    "Kem Cheese": {
+        "price": 10000,
+        "img": "toppings/kem_cheese.jpg",
+    },
 }
 
 if "cart" not in st.session_state:
@@ -33,6 +49,17 @@ if "orders" not in st.session_state:
 
 def format_vnd(amount: float) -> str:
     return f"{amount:,.0f} đ".replace(",", ".")
+
+
+def show_topping_image(img_path: str, caption: str):
+    if not img_path:
+        return
+    if img_path.startswith(("http://", "https://")):
+        st.image(img_path, caption=caption, width=110)
+    elif os.path.exists(img_path):
+        st.image(img_path, caption=caption, width=110)
+    else:
+        st.caption(f"(Chưa có ảnh: {img_path})")
 
 
 st.title("🧋 POS TÍNH TIỀN QUÁN TRÀ SỮA")
@@ -49,6 +76,17 @@ col_menu, col_cart = st.columns([1.25, 1], gap="large")
 
 with col_menu:
     st.subheader("1. Chọn món")
+
+    # Hiển thị gallery ảnh topping để nhân viên/khách dễ nhìn trước khi chọn
+    st.markdown("**Ảnh tham khảo topping:**")
+    t_cols = st.columns(len(TOPPINGS))
+    for idx, (t_name, t_info) in enumerate(TOPPINGS.items()):
+        with t_cols[idx]:
+            show_topping_image(
+                t_info["img"],
+                f"{t_name} (+{format_vnd(t_info['price'])})",
+            )
+
     with st.form("order_form", clear_on_submit=True):
         drink_name = st.selectbox(
             "Đồ uống",
@@ -65,14 +103,17 @@ with col_menu:
                 ["100% đường, 100% đá", "70% đường, 70% đá", "50% đường, 50% đá", "Không đường, ít đá"],
             )
 
-        selected_toppings = st.multiselect("Topping", options=list(TOPPINGS.keys()))
+        selected_toppings = st.multiselect(
+            "Topping",
+            options=list(TOPPINGS.keys()),
+            format_func=lambda x: f"{x} (+{format_vnd(TOPPINGS[x]['price'])})",
+        )
         qty = st.number_input("Số lượng", min_value=1, max_value=50, value=1, step=1)
 
         if st.form_submit_button("➕ Thêm vào bill", use_container_width=True, type="primary"):
-            unit_price = MENU[drink_name] + SIZES[size_label] + sum(TOPPINGS[t] for t in selected_toppings)
+            unit_price = MENU[drink_name] + SIZES[size_label] + sum(TOPPINGS[t]["price"] for t in selected_toppings)
             clean_size = size_label.split(" (")[0]
-            clean_toppings = [t.split(" (")[0] for t in selected_toppings]
-            item_key = f"{drink_name}|{clean_size}|{','.join(clean_toppings)}|{sugar_ice}"
+            item_key = f"{drink_name}|{clean_size}|{','.join(selected_toppings)}|{sugar_ice}"
 
             for item in st.session_state.cart:
                 if item["key"] == item_key:
@@ -84,7 +125,7 @@ with col_menu:
                         "key": item_key,
                         "name": drink_name,
                         "size": clean_size,
-                        "toppings": clean_toppings,
+                        "toppings": selected_toppings,
                         "note": sugar_ice,
                         "unit_price": unit_price,
                         "qty": qty,
