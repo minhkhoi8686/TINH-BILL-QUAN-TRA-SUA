@@ -3,7 +3,7 @@ import streamlit as st
 from datetime import datetime
 st.set_page_config(
     page_title="POS Trà Sữa - Quản lý bán hàng",
-    page_icon="🧋",
+    page_icon="2.img",
     layout="wide",
     initial_sidebar_state="expanded"
 )
