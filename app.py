@@ -32,7 +32,7 @@ SIZES = {
 }
 
 TOPPINGS = {
-    "Trân châu đen": {"price": 5000, "img": "toppings/tran_chau_den.jpg"},
+    "Trân châu đen": {"price": 5000, "img": "1.png"},
     "Trân châu trắng": {"price": 6000, "img": "toppings/tran_chau_trang.jpg"},
     "Pudding trứng": {"price": 7000, "img": "toppings/pudding_trung.jpg"},
     "Kem Cheese": {"price": 10000, "img": "toppings/kem_cheese.jpg"},
