@@ -1,278 +1,163 @@
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>POS Tính Tiền Trà Sữa</title>
-    <style>
-        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; }
-        body { background-color: #f4f6f8; display: flex; height: 100vh; overflow: hidden; }
-        
-        /* Cột trái: Danh sách món */
-        .menu-section { width: 0.65; padding: 20px; overflow-y: auto; }
-        h2 { color: #333; margin-bottom: 15px; }
-        .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 15px; }
-        .drink-card {
-            background: white; border-radius: 10px; padding: 15px; text-align: center;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.08); cursor: pointer; transition: 0.2s;
-            border: 2px solid transparent;
-        }
-        .drink-card:hover { transform: translateY(-3px); border-color: #d97706; }
-        .drink-name { font-weight: bold; font-size: 16px; color: #1f2937; margin-bottom: 8px; }
-        .drink-price { color: #d97706; font-weight: bold; }
+import streamlit as st
+from datetime import datetime
 
-        /* Cột phải: Giỏ hàng / Hóa đơn */
-        .cart-section {
-            width: 35%; background: white; border-left: 1px solid #e5e7eb;
-            display: flex; flex-direction: column; justify-content: space-between; padding: 20px;
-        }
-        .cart-items { flex-grow: 1; overflow-y: auto; margin-bottom: 15px; }
-        .cart-item {
-            display: flex; justify-content: space-between; align-items: center;
-            padding: 10px 0; border-bottom: 1px dashed #e5e7eb;
-        }
-        .item-info { width: 60%; }
-        .item-title { font-weight: bold; font-size: 15px; }
-        .item-desc { font-size: 12px; color: #6b7280; margin-top: 3px; }
-        .item-controls { display: flex; align-items: center; gap: 8px; }
-        .btn-qty {
-            background: #e5e7eb; border: none; width: 25px; height: 25px;
-            border-radius: 5px; cursor: pointer; font-weight: bold;
-        }
-        .btn-qty:hover { background: #d1d5db; }
+st.set_page_config(page_title="POS Tính Tiền Trà Sữa", page_icon="🧋", layout="wide")
 
-        /* Tổng kết tiền */
-        .cart-summary { border-top: 2px solid #e5e7eb; padding-top: 15px; }
-        .summary-row { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 16px; }
-        .total-row { font-size: 20px; font-weight: bold; color: #dc2626; }
-        .btn-checkout {
-            width: 100%; padding: 15px; background: #d97706; color: white; border: none;
-            border-radius: 8px; font-size: 18px; font-weight: bold; cursor: pointer; margin-top: 10px;
-        }
-        .btn-checkout:hover { background: #b45309; }
+MENU = {
+    "Trà Sữa Truyền Thống": 25000,
+    "Trà Sữa Trân Châu Đường Đen": 32000,
+    "Trà Sữa Matcha Nhật Bản": 35000,
+    "Trà Đào Cam Sả": 30000,
+    "Trà Vải Hoa Hồng": 30000,
+    "Hồng Trà Kem Cheese": 34000,
+    "Trà Sữa Oolong Nướng": 29000,
+    "Sữa Tươi Trân Châu Đường Đen": 35000,
+}
 
-        /* Modal chọn Size & Topping */
-        .modal {
-            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.5); justify-content: center; align-items: center;
-        }
-        .modal-content { background: white; padding: 25px; border-radius: 12px; width: 400px; }
-        .option-group { margin: 15px 0; }
-        .option-group h4 { margin-bottom: 8px; color: #374151; }
-        .option-label { display: block; margin-bottom: 6px; cursor: pointer; }
-        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
-        .btn { padding: 10px 18px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
-        .btn-cancel { background: #e5e7eb; }
-        .btn-add { background: #d97706; color: white; }
-    </style>
-</head>
-<body>
+SIZES = {
+    "Size M (+0đ)": 0,
+    "Size L (+5.000đ)": 5000,
+}
 
-    <!-- Khu vực chọn món -->
-    <div class="menu-section">
-        <h2>🧋 MENU TRÀ SỮA</h2>
-        <div class="menu-grid" id="menu-grid"></div>
-    </div>
+TOPPINGS = {
+    "Trân châu đen (+5.000đ)": 5000,
+    "Trân châu trắng (+6.000đ)": 6000,
+    "Pudding trứng (+7.000đ)": 7000,
+    "Kem Cheese (+10.000đ)": 10000,
+}
 
-    <!-- Khu vực hóa đơn -->
-    <div class="cart-section">
-        <h2>🧾 HÓA ĐƠN TẠM TÍNH</h2>
-        <div class="cart-items" id="cart-items">
-            <p style="color: #9ca3af; text-align: center; margin-top: 50px;">Chưa có món nào được chọn</p>
-        </div>
-        <div class="cart-summary">
-            <div class="summary-row">
-                <span>Tổng số ly:</span>
-                <span id="total-qty">0</span>
-            </div>
-            <div class="summary-row total-row">
-                <span>TỔNG CỘNG:</span>
-                <span id="total-price">0 đ</span>
-            </div>
-            <button class="btn-checkout" onclick="checkout()">THANH TOÁN & IN HÓA ĐƠN</button>
-        </div>
-    </div>
+if "cart" not in st.session_state:
+    st.session_state.cart = []
 
-    <!-- Hộp thoại tùy chọn Size & Topping -->
-    <div class="modal" id="option-modal">
-        <div class="modal-content">
-            <h3 id="modal-drink-name">Tên món</h3>
-            <div class="option-group">
-                <h4>Chọn Size:</h4>
-                <label class="option-label"><input type="radio" name="size" value="M" data-price="0" checked> Size M (+0đ)</label>
-                <label class="option-label"><input type="radio" name="size" value="L" data-price="5000"> Size L (+5.000đ)</label>
-            </div>
-            <div class="option-group">
-                <h4>Chọn Topping:</h4>
-                <label class="option-label"><input type="checkbox" class="topping" value="Trân châu đen" data-price="5000"> Trân châu đen (+5.000đ)</label>
-                <label class="option-label"><input type="checkbox" class="topping" value="Trân châu trắng" data-price="6000"> Trân châu trắng (+6.000đ)</label>
-                <label class="option-label"><input type="checkbox" class="topping" value="Pudding trứng" data-price="7000"> Pudding trứng (+7.000đ)</label>
-                <label class="option-label"><input type="checkbox" class="topping" value="Kem Cheese" data-price="10000"> Kem Cheese (+10.000đ)</label>
-            </div>
-            <div class="option-group">
-                <h4>Mức đường / đá:</h4>
-                <select id="ice-sugar" style="width: 100%; padding: 8px; border-radius: 5px; border: 1px solid #ccc;">
-                    <option value="100% đường, 100% đá">100% đường, 100% đá (Chuẩn)</option>
-                    <option value="70% đường, 70% đá">70% đường, 70% đá</option>
-                    <option value="50% đường, 50% đá">50% đường, 50% đá</option>
-                    <option value="Không đường, ít đá">Không đường, ít đá</option>
-                </select>
-            </div>
-            <div class="modal-actions">
-                <button class="btn btn-cancel" onclick="closeModal()">Hủy</button>
-                <button class="btn btn-add" onclick="confirmAddToCart()">Thêm vào đơn</button>
-            </div>
-        </div>
-    </div>
+if "orders" not in st.session_state:
+    st.session_state.orders = []
 
-    <script>
-        // Dữ liệu thực đơn
-        const menu = [
-            { id: 1, name: "Trà Sữa Truyền Thống", price: 25000 },
-            { id: 2, name: "Trà Sữa Trân Châu Đường Đen", price: 32000 },
-            { id: 3, name: "Trà Sữa Matcha Nhật Bản", price: 35000 },
-            { id: 4, name: "Trà Đào Cam Sả", price: 30000 },
-            { id: 5, name: "Trà Vải Hoa Hồng", price: 30000 },
-            { id: 6, name: "Hồng Trà Kem Cheese", price: 34000 },
-            { id: 7, name: "Trà Sữa Oolong Nướng", price: 29000 },
-            { id: 8, name: "Sữa Tươi Trân Châu Đường Đen", price: 35000 }
-        ];
 
-        let cart = [];
-        let selectedDrink = null;
+def format_vnd(amount: float) -> str:
+    return f"{amount:,.0f} đ".replace(",", ".")
 
-        // Định dạng tiền VNĐ
-        const formatMoney = (amount) => amount.toLocaleString('vi-VN') + ' đ';
 
-        // Hiển thị danh sách món
-        function renderMenu() {
-            const grid = document.getElementById('menu-grid');
-            grid.innerHTML = menu.map(item => `
-                <div class="drink-card" onclick="openModal(${item.id})">
-                    <div class="drink-name">${item.name}</div>
-                    <div class="drink-price">${formatMoney(item.price)}</div>
-                </div>
-            `).join('');
-        }
+st.title("🧋 POS TÍNH TIỀN QUÁN TRÀ SỮA")
 
-        // Mở bảng chọn tùy chọn
-        function openModal(id) {
-            selectedDrink = menu.find(item => item.id === id);
-            document.getElementById('modal-drink-name').innerText = selectedDrink.name;
-            
-            // Reset lựa chọn
-            document.querySelector('input[name="size"][value="M"]').checked = true;
-            document.querySelectorAll('.topping').forEach(cb => cb.checked = false);
-            document.getElementById('ice-sugar').selectedIndex = 0;
+total_shift_revenue = sum(o["total"] for o in st.session_state.orders)
+m1, m2, m3 = st.columns(3)
+m1.metric("Đơn đã thanh toán", len(st.session_state.orders))
+m2.metric("Tổng ly đã bán", sum(o["cups"] for o in st.session_state.orders))
+m3.metric("Doanh thu ca này", format_vnd(total_shift_revenue))
 
-            document.getElementById('option-modal').style.display = 'flex';
-        }
+st.divider()
 
-        function closeModal() {
-            document.getElementById('option-modal').style.display = 'none';
-        }
+col_menu, col_cart = st.columns([1.25, 1], gap="large")
 
-        // Xác nhận thêm vào giỏ
-        function confirmAddToCart() {
-            const sizeEl = document.querySelector('input[name="size"]:checked');
-            const size = sizeEl.value;
-            const sizePrice = parseInt(sizeEl.dataset.price);
+with col_menu:
+    st.subheader("1. Chọn món")
+    with st.form("order_form", clear_on_submit=True):
+        drink_name = st.selectbox(
+            "Đồ uống",
+            options=list(MENU.keys()),
+            format_func=lambda x: f"{x} — {format_vnd(MENU[x])}",
+        )
 
-            const toppings = [];
-            let toppingPrice = 0;
-            document.querySelectorAll('.topping:checked').forEach(cb => {
-                toppings.push(cb.value);
-                toppingPrice += parseInt(cb.dataset.price);
-            });
+        c1, c2 = st.columns(2)
+        with c1:
+            size_label = st.radio("Size", options=list(SIZES.keys()))
+        with c2:
+            sugar_ice = st.selectbox(
+                "Đường / Đá",
+                ["100% đường, 100% đá", "70% đường, 70% đá", "50% đường, 50% đá", "Không đường, ít đá"],
+            )
 
-            const note = document.getElementById('ice-sugar').value;
-            const unitPrice = selectedDrink.price + sizePrice + toppingPrice;
+        selected_toppings = st.multiselect("Topping", options=list(TOPPINGS.keys()))
+        qty = st.number_input("Số lượng", min_value=1, max_value=50, value=1, step=1)
 
-            // Tạo định danh duy nhất cho món kèm tùy chọn
-            const itemKey = `${selectedDrink.id}-${size}-${toppings.join(',')}-${note}`;
-            const existingItem = cart.find(item => item.key === itemKey);
+        if st.form_submit_button("➕ Thêm vào bill", use_container_width=True, type="primary"):
+            unit_price = MENU[drink_name] + SIZES[size_label] + sum(TOPPINGS[t] for t in selected_toppings)
+            clean_size = size_label.split(" (")[0]
+            clean_toppings = [t.split(" (")[0] for t in selected_toppings]
+            item_key = f"{drink_name}|{clean_size}|{','.join(clean_toppings)}|{sugar_ice}"
 
-            if (existingItem) {
-                existingItem.qty += 1;
-            } else {
-                cart.push({
-                    key: itemKey,
-                    name: selectedDrink.name,
-                    size: size,
-                    toppings: toppings,
-                    note: note,
-                    unitPrice: unitPrice,
-                    qty: 1
-                });
-            }
+            for item in st.session_state.cart:
+                if item["key"] == item_key:
+                    item["qty"] += qty
+                    break
+            else:
+                st.session_state.cart.append(
+                    {
+                        "key": item_key,
+                        "name": drink_name,
+                        "size": clean_size,
+                        "toppings": clean_toppings,
+                        "note": sugar_ice,
+                        "unit_price": unit_price,
+                        "qty": qty,
+                    }
+                )
+            st.rerun()
 
-            closeModal();
-            renderCart();
-        }
+with col_cart:
+    st.subheader("2. Bill hiện tại")
 
-        // Cập nhật giao diện giỏ hàng
-        function renderCart() {
-            const cartContainer = document.getElementById('cart-items');
-            if (cart.length === 0) {
-                cartContainer.innerHTML = '<p style="color: #9ca3af; text-align: center; margin-top: 50px;">Chưa có món nào được chọn</p>';
-                document.getElementById('total-qty').innerText = '0';
-                document.getElementById('total-price').innerText = '0 đ';
-                return;
-            }
+    if not st.session_state.cart:
+        st.info("Chưa có món nào trong bill.")
+    else:
+        total_cups = 0
+        subtotal = 0
 
-            let totalQty = 0;
-            let totalPrice = 0;
+        for idx, item in enumerate(st.session_state.cart):
+            line_total = item["unit_price"] * item["qty"]
+            total_cups += item["qty"]
+            subtotal += line_total
 
-            cartContainer.innerHTML = cart.map((item, index) => {
-                totalQty += item.qty;
-                totalPrice += item.unitPrice * item.qty;
-                const toppingText = item.toppings.length > 0 ? `+ ${item.toppings.join(', ')}` : 'Không topping';
+            with st.container(border=True):
+                left, right = st.columns([3.5, 1])
+                with left:
+                    st.markdown(f"**{item['name']} ({item['size']})** × `{item['qty']}`")
+                    topping_txt = ", ".join(item["toppings"]) if item["toppings"] else "Không topping"
+                    st.caption(f"{topping_txt} • {item['note']}")
+                    st.markdown(f"**{format_vnd(line_total)}**")
+                with right:
+                    if st.button("Xóa", key=f"rm_{idx}", use_container_width=True):
+                        st.session_state.cart.pop(idx)
+                        st.rerun()
 
-                return `
-                    <div class="cart-item">
-                        <div class="item-info">
-                            <div class="item-title">${item.name} (${item.size})</div>
-                            <div class="item-desc">${toppingText} | ${item.note}</div>
-                            <div style="color: #d97706; font-weight: bold; font-size: 13px; margin-top: 3px;">
-                                ${formatMoney(item.unitPrice * item.qty)}
-                            </div>
-                        </div>
-                        <div class="item-controls">
-                            <button class="btn-qty" onclick="updateQty(${index}, -1)">-</button>
-                            <span>${item.qty}</span>
-                            <button class="btn-qty" onclick="updateQty(${index}, 1)">+</button>
-                        </div>
-                    </div>
-                `;
-            }).join('');
+        st.divider()
+        discount_pct = st.number_input("Giảm giá (%)", min_value=0, max_value=100, value=0, step=5)
+        discount_val = subtotal * (discount_pct / 100)
+        final_total = subtotal - discount_val
 
-            document.getElementById('total-qty').innerText = totalQty;
-            document.getElementById('total-price').innerText = formatMoney(totalPrice);
-        }
+        st.write(f"Tổng số ly: **{total_cups}**")
+        if discount_pct > 0:
+            st.write(f"Tạm tính: {format_vnd(subtotal)} | Giảm ({discount_pct}%): -{format_vnd(discount_val)}")
+        st.markdown(f"### TỔNG CỘNG: :red[{format_vnd(final_total)}]")
 
-        // Tăng/giảm số lượng
-        function updateQty(index, change) {
-            cart[index].qty += change;
-            if (cart[index].qty <= 0) {
-                cart.splice(index, 1);
-            }
-            renderCart();
-        }
+        cash_given = st.number_input("Tiền khách đưa", min_value=0, value=int(final_total), step=5000)
+        change = cash_given - final_total
+        if change >= 0:
+            st.success(f"Tiền thừa: **{format_vnd(change)}**")
+        else:
+            st.warning(f"Còn thiếu: **{format_vnd(abs(change))}**")
 
-        // Thanh toán
-        function checkout() {
-            if (cart.length === 0) {
-                alert("Vui lòng chọn ít nhất 1 món trước khi thanh toán!");
-                return;
-            }
-            const total = document.getElementById('total-price').innerText;
-            alert(`Thanh toán thành công!\nTổng tiền: ${total}\nĐang in hóa đơn...`);
-            cart = [];
-            renderCart();
-        }
+        b1, b2 = st.columns(2)
+        with b1:
+            if st.button("Hủy bill", use_container_width=True):
+                st.session_state.cart = []
+                st.rerun()
+        with b2:
+            if st.button("Thanh toán", type="primary", use_container_width=True):
+                st.session_state.orders.insert(
+                    0,
+                    {
+                        "time": datetime.now().strftime("%H:%M:%S"),
+                        "cups": total_cups,
+                        "total": final_total,
+                        "summary": ", ".join(f"{i['name']} ({i['size']}) x{i['qty']}" for i in st.session_state.cart),
+                    },
+                )
+                st.session_state.cart = []
+                st.rerun()
 
-        // Khởi chạy
-        renderMenu();
-    </script>
-</body>
-</html>
+if st.session_state.orders:
+    st.divider()
+    st.subheader("3. Lịch sử đơn trong ca")
+    for order in st.session_state.orders:
+        st.markdown(f"- **{order['time']}** — `{order['cups']} ly` — **{format_vnd(order['total'])}** — {order['summary']}")
