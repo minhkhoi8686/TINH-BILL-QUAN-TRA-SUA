@@ -1,8 +1,22 @@
 import os
 import streamlit as st
 from datetime import datetime
+st.set_page_config(
+    page_title="POS Trà Sữa - Quản lý bán hàng",
+    page_icon="🧋",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
 
-st.set_page_config(page_title="POS Tính Tiền Trà Sữa", page_icon="🧋", layout="wide")
+# --- DỮ LIỆU CÀI ĐẶT ---
+# Đặt tên quán của bạn ở đây để hiển thị trên đầu trang
+TEN_QUAN = "TRÀ SỮA NGON ƠI LÀ NGON"
+
+# Đường dẫn tới file logo SVG hoặc PNG.
+# Nếu bạn muốn thay đổi logo, hãy upload file mới vào thư mục dự án và sửa đường dẫn tại đây.
+LOGO_PATH = "2.img" # Hoặc "logo.png"
+
+)
 
 MENU = {
     "Trà Sữa Truyền Thống": 25000,
