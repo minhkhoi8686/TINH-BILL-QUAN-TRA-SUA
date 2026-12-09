@@ -210,6 +210,6 @@ def admin_page():
 
 
 # Chuyển trang
-if page == "Trang Admin":
+page = st.sidebar.radio("Chọn chức năng", ["Bán hàng", "Trang Admin"])
     admin_page()
     st.stop()
